@@ -1,7 +1,7 @@
 # ecam-esphome
 
-ESPHome firmware for DeLonghi ECAM coffee machines (tested on an Eletta Explore) that replaces the
-stock Wi-Fi module with an M5Stack Atom Lite on the mainboard UART.
+ESPHome firmware for DeLonghi ECAM coffee machines (tested on Eletta Explore ECAM450.65.G and
+ECAM450.76.T) that replaces the stock Wi-Fi module with an M5Stack Atom Lite on the mainboard UART.
 
 ## Wiring (mainboard J8, 2.0 mm header)
 
@@ -14,6 +14,11 @@ Pin numbers as on the stock module's J1A connector; details and photos in
 | 8 (GND) | GND |
 | 5 (machine TX) | G19 (RX) |
 | 6 (machine RX) | G22 (TX) |
+
+Other ESP32 boards work too: override `esp32:` and the `uart:` pins in the device file and use any free
+GPIO pair (no strapping, USB or console pins). Tested with an ESP32-C6
+(`board: esp32-c6-devkitc-1`, `variant: esp32c6`). A board powered over its own USB supply needs only
+GND, TX and RX; leave J8-4 unconnected then.
 
 ## Use
 
@@ -53,10 +58,22 @@ works without Home Assistant. Add it to the package files (see `example.yaml`):
     files: [ecam/coffee-machine.yaml, ecam/web-ui.yaml]
 ```
 
-It has no login, so anyone on the network can use the machine. The UI is a React app in `webapp/`.
-`npm run build` there writes `components/ecam_web/ecam.js`, which the `ecam_web` component serves gzipped
-from flash. ESPHome's `web_server` page loads it (`js_url: /ecam.js`), and the UI uses web_server's `/events`
-stream and REST API. `ESP=http://<device> npm run dev` runs it locally against a device.
+It has no login by default, so anyone on the network can use the machine. To require one, also add
+`ecam/web-ui-auth.yaml` and put `web_user` / `web_password` into `secrets.yaml`:
+
+```yaml
+    files: [ecam/coffee-machine.yaml, ecam/web-ui.yaml, ecam/web-ui-auth.yaml]
+```
+
+The login covers the page, the UI script, the API and the event stream. It is HTTP Digest, so the password
+itself does not cross the network, but the traffic is plain HTTP (the ESP has no TLS): for anything beyond a
+trusted LAN put the device behind a reverse proxy with TLS. The web UI turns off web_server's firmware
+upload (`/update`), so firmware updates only go through the encrypted ESPHome OTA, with or without the login.
+
+The UI is a React app in `webapp/`. `npm run build` there writes `components/ecam_web/ecam.js`, which the
+`ecam_web` component serves gzipped from flash; CI rebuilds it and fails if the committed file differs.
+ESPHome's `web_server` page loads it (`js_url: /ecam.js`), and the UI uses web_server's `/events` stream
+and REST API. `ESP=http://<device> npm run dev` runs it locally against a device.
 
 ## Reverse-engineering notes
 

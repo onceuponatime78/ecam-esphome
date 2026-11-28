@@ -3,7 +3,8 @@
 #
 #     files: [ecam/coffee-machine.yaml, ecam/web-ui.yaml]
 #
-# No login: anyone on the network can use the machine through it (add web_server auth to change that).
+# No login by default: anyone on the network can use the machine through it. Add ecam/web-ui-auth.yaml to
+# the package files to require one.
 external_components:
   - source:
       type: git
@@ -18,5 +19,8 @@ web_server:
   # web_server's page loads the UI from ecam_web instead of the stock frontend.
   js_url: /ecam.js
   css_url: ""
+  # No firmware upload on /update: web_server would add it as an OTA platform of its own, in plaintext
+  # and without a login unless web-ui-auth.yaml is used. Updates go through the encrypted esphome OTA.
+  ota: false
 
 ecam_web: {}
